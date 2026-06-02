@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Smart Classroom</title>
+<style>
+body{background:#0d1117;color:#c9d1d9;font-family:sans-serif;padding:2rem}
+h1{color:#39d353}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;margin-top:1rem}
+.card{background:#161b22;border:1px solid #21262d;border-radius:8px;padding:1.2rem}
+.card h3{color:#58a6ff;margin:0 0 .8rem}
+.row{display:flex;justify-content:space-between;padding:4px 0}
+.val{color:#39d353;font-weight:bold;font-size:1.2rem}
+.present{color:#39d353}.empty{color:#8b949e}
+</style>
+</head>
+<body>
+<h1>Smart Classroom Dashboard</h1>
+<div id="grid" class="grid"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+let state = {};
+const socket = io();
+socket.on("update", ({room, metric, value}) => {
+  if (!state[room]) state[room] = {};
+  state[room][metric] = value;
+  render();
+});
+fetch("/api/state").then(r=>r.json()).then(s=>{state=s;render();});
+function render() {
+  document.getElementById("grid").innerHTML = Object.entries(state).map(([room, data]) => {
+    const present = data.presence === 1;
+    return `<div class="card">
+      <h3>Sala ${room}</h3>
+      <div class="row"><span>Presença</span>
+        <span class="${present?"present":"empty"}">${present?"● Ocupada":"○ Vazia"}</span></div>
+      <div class="row"><span>Temperatura</span>
+        <span class="val">${(data.temperature||0).toFixed(1)}°C</span></div>
+      <div class="row"><span>Umidade</span>
+        <span class="val">${(data.humidity||0).toFixed(1)}%</span></div>
+    </div>`;
+  }).join("");
+}
+</script>
+</body>
+</html>
